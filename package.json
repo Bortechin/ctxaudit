@@ -1,0 +1,42 @@
+{
+  "name": "ctxaudit",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI to audit AI coding instruction files (AGENTS.md, CLAUDE.md, .cursor/rules) for token bloat, stale paths, missing scripts, and rule conflicts.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "ctxaudit": "./bin/ctxaudit.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node bin/ctxaudit.js examples/sample-repo"
+  },
+  "keywords": [
+    "agents-md",
+    "claude-md",
+    "cursor-rules",
+    "linter",
+    "cli",
+    "context-budget",
+    "devtools",
+    "ai-coding"
+  ],
+  "author": "Bortechin",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bortechin/ctxaudit.git"
+  }
+}
