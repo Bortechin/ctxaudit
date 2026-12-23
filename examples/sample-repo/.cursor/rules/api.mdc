@@ -1,0 +1,7 @@
+---
+description: API handler conventions
+globs: src/**/*.ts
+alwaysApply: maybe
+---
+
+Keep route handlers thin and validate request payloads at the boundary.
