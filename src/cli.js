@@ -97,10 +97,16 @@ export async function runCli(argv, io = {}) {
     return 0;
   }
 
-  const result = await auditDirectory(opts.dir, {
-    maxTokens: opts.maxTokens,
-    maxFileTokens: opts.maxFileTokens,
-  });
+  let result;
+  try {
+    result = await auditDirectory(opts.dir, {
+      maxTokens: opts.maxTokens,
+      maxFileTokens: opts.maxFileTokens,
+    });
+  } catch (e) {
+    err(`Error: ${e.message}`);
+    return 2;
+  }
 
   out(formatReport(result, { format: opts.format, color: opts.color }));
 

@@ -1,83 +1,56 @@
 # ctxaudit
 
-A zero-dependency CLI to audit AI coding instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/*.mdc`, `.github/copilot-instructions.md`, `GEMINI.md`, `.windsurfrules`) before they quietly rot or bloat your context window.
+**English** · [Türkçe](README.tr.md)
 
-## Why?
+[![CI](https://github.com/Bortechin/ctxaudit/actions/workflows/ci.yml/badge.svg)](https://github.com/Bortechin/ctxaudit/actions/workflows/ci.yml)
 
-Most repositories now carry several instruction files for different coding assistants. Over time, three things go wrong:
+Your `CLAUDE.md`, `AGENTS.md` and Cursor rules get old without telling you. ctxaudit finds the files that no longer exist, the commands that no longer work and the rules that contradict each other.
 
-1. **Stale references:** Files get renamed or deleted, npm scripts change, and instruction files keep pointing assistants at paths that no longer exist.
-2. **Context bloat:** Nested `AGENTS.md` and rule files accumulate thousands of tokens that get loaded on every session.
-3. **Cross-file drift:** `AGENTS.md` says `pnpm` while `CLAUDE.md` says `npm`, or `.cursor/rules/*.mdc` files ship with broken frontmatter.
+<p align="center">
+  <img src="docs/report.svg" width="860" alt="ctxaudit report for a sample project: one missing file, one missing script, one broken setting and two files that disagree about the package manager.">
+</p>
 
-`ctxaudit` catches all of these locally and in CI with zero runtime dependencies.
+## Try it
 
-## Quick Start
-
-Requires Node.js 20+.
+You need [Node.js](https://nodejs.org) 20 or newer and Git. Open a terminal in your project:
 
 ```bash
-npx ctxaudit
+npx -y github:Bortechin/ctxaudit
 ```
 
-Or run it against a specific directory:
+It only reads files. Nothing is changed and nothing leaves your computer.
 
-```bash
-npx ctxaudit ./my-repo --max-tokens 4000
-```
+> npm 12 blocks packages that come straight from GitHub. If you see `EALLOWGIT`, write `npx -y --allow-git=all github:Bortechin/ctxaudit`.
 
-## Example Output
+## What it checks
 
-```text
-ctxaudit /path/to/repo
+| Check | Example |
+| :--- | :--- |
+| Missing files | `src/auth/legacy.ts` is mentioned but was deleted |
+| Missing commands | `pnpm lint` is mentioned but `package.json` has no `lint` |
+| Contradictions | One file says pnpm, another says npm. One says tabs, another says spaces |
+| Repeated text | The same paragraph is loaded from two files |
+| Broken rule headers | A Cursor or Copilot rule that will never be applied |
+| Size | An estimate of how many tokens these files use in every session |
 
-Instruction Files
-  .cursor/rules/api.mdc       ~49 tok    0.04% of 128k  (8 lines, cursor-rule)
-  AGENTS.md                   ~98 tok    0.08% of 128k  (13 lines, agents-md)
-  CLAUDE.md                   ~39 tok    0.03% of 128k  (6 lines, claude-md)
+Files it knows: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules`, `.github/copilot-instructions.md`, `.github/instructions`, `.windsurfrules`, `.clinerules`, also inside subfolders.
 
-Total: 3 file(s), 27 lines, ~186 tokens (0.15% of 128k window)
+## Options
 
-Findings
-  ERROR .cursor/rules/api.mdc:4 [frontmatter-always-apply] Invalid alwaysApply value "maybe" (must be true or false).
-  ERROR AGENTS.md:8 [stale-path] Referenced path "src/auth/legacy.ts" does not exist in the repository.
-  ERROR AGENTS.md:12 [missing-script] Referenced command "pnpm lint" is not defined in package.json scripts.
-  WARN  repository [conflict-package-manager] Conflicting package manager instructions across files: pnpm (AGENTS.md) vs npm (CLAUDE.md).
+| Option | What it does |
+| :--- | :--- |
+| `ctxaudit <folder>` | Checks another folder |
+| `--max-tokens 6000` | Fails when all files together are larger than this |
+| `--max-file-tokens 3000` | Fails when one file is larger than this |
+| `--strict` | Fails on warnings too |
+| `--markdown`, `--json` | Report for a pull request or another tool |
 
-Summary: 3 error(s), 1 warning(s)
-```
-
-## What It Checks
-
-- **Supported files:** `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, `.windsurfrules`, and `.clinerules` (root and nested, ignoring `node_modules`, `dist`, `.git`, etc.).
-- **Token budget:** Estimates per-file and total token usage with share of a 128k context window, and enforces `--max-tokens` and `--max-file-tokens` limits.
-- **Stale file paths:** Verifies inline backticked repo paths (e.g. `src/api/auth.ts`, `./scripts/deploy.sh`) exist on disk while ignoring URLs, globs, template placeholders, and fenced code blocks.
-- **Missing package scripts:** Checks backticked `npm`, `pnpm`, `yarn`, and `bun` script invocations against root `package.json`.
-- **Frontmatter validation:** Validates YAML frontmatter in `.cursor/rules/*.mdc` and `.github/instructions/*.instructions.md` (unclosed delimiters, invalid `alwaysApply` values, unreachable rules, missing `applyTo`).
-- **Cross-file conflicts & duplication:** Flags contradictory package manager or indentation directives and duplicated instruction blocks across files.
-
-## CLI Options
-
-```text
-ctxaudit [directory] [options]
-
-Options:
-  --max-tokens <n>       Fail if total estimated tokens exceed <n>
-  --max-file-tokens <n>  Fail if any single file exceeds <n> tokens
-  --strict               Exit with code 1 on warnings as well as errors
-  --json                 Output machine-readable JSON
-  --markdown             Output a Markdown report (useful for CI/PR comments)
-  --no-color             Disable ANSI color output
-  -h, --help             Show help
-  -v, --version          Show version
-```
-
-Exit codes: `0` on pass, `1` on errors (or warnings with `--strict`), `2` on invalid CLI arguments.
+Exit codes: `0` fine, `1` problems found, `2` wrong option or folder. Token counts are estimates, each model counts a little differently.
 
 ## GitHub Actions
 
 ```yaml
-name: Context Audit
+name: ctxaudit
 
 on: [pull_request]
 
@@ -88,19 +61,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npx ctxaudit --max-tokens 6000 --strict
+          node-version: 24
+      - run: npx -y github:Bortechin/ctxaudit --max-tokens 6000
 ```
 
-## Programmatic API
-
-```js
-import { auditDirectory, formatReport } from "ctxaudit";
-
-const result = await auditDirectory(".", { maxTokens: 6000 });
-console.log(formatReport(result, { format: "markdown" }));
-```
-
-## License
-
-MIT
+[Report a problem](https://github.com/Bortechin/ctxaudit/issues) · [MIT license](LICENSE)

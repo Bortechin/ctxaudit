@@ -1,6 +1,6 @@
 {
   "name": "ctxaudit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency CLI to audit AI coding instruction files (AGENTS.md, CLAUDE.md, .cursor/rules) for token bloat, stale paths, missing scripts, and rule conflicts.",
   "type": "module",
   "main": "./src/index.js",

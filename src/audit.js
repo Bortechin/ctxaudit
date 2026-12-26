@@ -21,10 +21,15 @@ async function loadPackageScripts(rootDir) {
 
 export async function auditDirectory(rootDir, options = {}) {
   const resolvedRoot = path.resolve(rootDir);
+  const stats = await fs.stat(resolvedRoot).catch(() => null);
+  if (!stats?.isDirectory()) {
+    throw new Error(`Not a directory: ${resolvedRoot}`);
+  }
+
   const maxTokens = options.maxTokens ?? null;
   const maxFileTokens = options.maxFileTokens ?? null;
 
-  const [discovered, packageScripts] = await Promise.all([
+  const [{ files: discovered, allPaths }, packageScripts] = await Promise.all([
     discoverFiles(resolvedRoot),
     loadPackageScripts(resolvedRoot),
   ]);
@@ -67,7 +72,8 @@ export async function auditDirectory(rootDir, options = {}) {
       resolvedRoot,
       item.relativePath,
       content,
-      packageScripts
+      packageScripts,
+      allPaths
     );
     fileFindings.push(...refFindings);
 

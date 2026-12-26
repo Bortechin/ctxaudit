@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const IGNORED_DIRS = new Set([
+export const IGNORED_DIRS = new Set([
   ".git",
   "node_modules",
   "dist",
@@ -63,6 +63,7 @@ export function classifyInstructionFile(relPosix) {
 export async function discoverFiles(rootDir) {
   const resolvedRoot = path.resolve(rootDir);
   const found = [];
+  const allPaths = [];
 
   async function walk(currentDir, relPrefix) {
     let entries;
@@ -77,6 +78,7 @@ export async function discoverFiles(rootDir) {
     for (const entry of entries) {
       const relPosix = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       const fullPath = path.join(currentDir, entry.name);
+      allPaths.push(`/${relPosix}`);
 
       if (entry.isDirectory()) {
         if (IGNORED_DIRS.has(entry.name)) continue;
@@ -91,5 +93,5 @@ export async function discoverFiles(rootDir) {
   }
 
   await walk(resolvedRoot, "");
-  return found;
+  return { files: found, allPaths };
 }

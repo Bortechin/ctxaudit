@@ -183,3 +183,31 @@ test("CLI supports --json, --markdown, --strict, and returns proper exit codes",
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("does not flag build output or folders mentioned by their short name", async () => {
+  const dir = await createTempRepo({
+    "apps/shop/screens/cart.ts": "export {};\n",
+    "AGENTS.md":
+      "Screens live in `screens/`, the cart is `screens/cart.ts`. Output goes to `dist/index.js`. Old: `screens/old.ts`.\n",
+  });
+
+  try {
+    const res = await auditDirectory(dir);
+    assert.deepEqual(
+      res.findings.map((f) => f.message),
+      ['Referenced path "screens/old.ts" does not exist in the repository.']
+    );
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a folder that does not exist is an error, not a clean report", async () => {
+  const messages = [];
+  const code = await runCli([path.join(os.tmpdir(), "ctxaudit-no-such-folder")], {
+    stdout: () => {},
+    stderr: (s) => messages.push(s),
+  });
+  assert.equal(code, 2);
+  assert.match(messages.join(), /Not a directory/);
+});

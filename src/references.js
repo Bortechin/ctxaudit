@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { IGNORED_DIRS } from "./discover.js";
 
 const KNOWN_EXTENSIONS = new Set([
   "ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts",
@@ -49,6 +50,7 @@ function extractCandidatePath(token) {
 
   const segments = cleaned.split("/");
   if (segments.some((s) => !s || s === "." || s === "..")) return null;
+  if (IGNORED_DIRS.has(segments[0])) return null;
 
   const last = segments[segments.length - 1];
   const dotIdx = last.lastIndexOf(".");
@@ -91,7 +93,7 @@ function extractScriptInvocations(token) {
   return results;
 }
 
-export async function checkReferences(rootDir, fileRelPath, content, packageScripts) {
+export async function checkReferences(rootDir, fileRelPath, content, packageScripts, allPaths = []) {
   const findings = [];
   const lines = linesOutsideCodeFences(content);
   const fileDir = path.dirname(path.join(rootDir, fileRelPath));
@@ -110,7 +112,10 @@ export async function checkReferences(rootDir, fileRelPath, content, packageScri
       if (candidatePath && !seenMissingPaths.has(candidatePath)) {
         const fromRoot = path.join(rootDir, candidatePath);
         const fromFileDir = path.join(fileDir, candidatePath);
-        const exists = (await pathExists(fromRoot)) || (await pathExists(fromFileDir));
+        const exists =
+          (await pathExists(fromRoot)) ||
+          (await pathExists(fromFileDir)) ||
+          allPaths.some((p) => p.endsWith(`/${candidatePath}`));
         if (!exists) {
           seenMissingPaths.add(candidatePath);
           findings.push({
